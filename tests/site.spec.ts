@@ -77,7 +77,7 @@ test('tüm iç bağlantılar çalışır, dış bağlantılar güvenli', async (
     for (const l of links) {
       if (l.href.startsWith('/')) internal.add(l.href.split('#')[0]);
       if (l.target === '_blank') expect(l.rel, l.href).toContain('noopener');
-      if (l.href.startsWith('http')) expect(l.href, 'sadece wa.me dış bağlantı').toMatch(/^https:\/\/wa\.me\//);
+      expect(l.href, 'dış bağlantı olmamalı').not.toMatch(/^https?:/);
     }
   }
   for (const href of internal) {
@@ -218,9 +218,16 @@ test('galeri tam ekran açılır, klavyeyle gezilir', async ({ page }) => {
   await expect(first).toBeFocused();
 });
 
-test('iletişim: WhatsApp ve e-posta bağlantıları, sahte form yok', async ({ page }) => {
+test('iletişim: WhatsApp butonu göstermelik (bağlantı yok), e-posta çalışır, sahte form yok', async ({ page }) => {
   await page.goto('/tr/iletisim/');
   await expect(page.locator('form')).toHaveCount(0);
-  await expect(page.locator('#viewing a[href^="https://wa.me/"]')).toHaveCount(1);
+  await expect(page.locator('a[href*="wa.me"], a[href*="whatsapp"]')).toHaveCount(0);
+  const wa = page.locator('#viewing button.btn', { hasText: 'WhatsApp' });
+  await expect(wa).toBeVisible();
+  const before = page.url();
+  await wa.click();
+  await page.waitForTimeout(300);
+  expect(page.url()).toBe(before);
+  expect(page.context().pages()).toHaveLength(1);
   await expect(page.locator('#viewing a[href^="mailto:"]').first()).toBeVisible();
 });

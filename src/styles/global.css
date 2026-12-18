@@ -143,6 +143,7 @@ html.js main .section > .wrap.is-in { opacity: 1; transform: none; }
   color: var(--basalt);
   font: 500 var(--t-s) / 1.2 var(--sans);
   text-decoration: none;
+  cursor: pointer;
   transition: background-color 0.25s var(--ease), color 0.25s var(--ease), border-color 0.25s var(--ease);
 }
 .btn:hover { background: var(--pool); border-color: var(--pool); }

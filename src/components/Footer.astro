@@ -1,7 +1,7 @@
 ---
 import { path, type Lang } from '../i18n/routes';
 import { ui } from '../i18n/ui';
-import { contact, mailtoLink, whatsappLink } from '../config/site';
+import { contact, mailtoLink } from '../config/site';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -20,7 +20,7 @@ const year = new Date().getFullYear();
         </ul>
       </nav>
       <ul>
-        <li><a href={whatsappLink(t.contact.whatsappMessage)} target="_blank" rel="noopener noreferrer">WhatsApp {contact.whatsappDisplay}</a></li>
+        <li>WhatsApp {contact.whatsappDisplay}</li>
         <li><a href={mailtoLink(t.contact.emailSubject)}>{contact.email}</a></li>
         {contact.isPlaceholder && <li class="muted small">{t.placeholderContact}</li>}
       </ul>
