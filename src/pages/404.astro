@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+import { path } from '../i18n/routes';
+import { ui } from '../i18n/ui';
+const en = ui.en.notFound;
+const tr = ui.tr.notFound;
+---
+<Base lang="en" title={en.title} description={en.body} alternates={{ en: '/', tr: '/tr/' }} noindex>
+  <section class="nf wrap">
+    <h1 class="display display--xl">{en.heading}</h1>
+    <p class="lead">{en.body}</p>
+    <p><a class="btn" href={path('en', 'home')}>{en.home}</a></p>
+    <div lang="tr" class="nf__tr">
+      <h2 class="display display--xl">{tr.heading}</h2>
+      <p class="lead">{tr.body}</p>
+      <p><a class="btn btn--ghost" href={path('tr', 'home')}>{tr.home}</a></p>
+    </div>
+  </section>
+</Base>
+<style>
+  .nf { min-height: 80svh; padding-top: calc(var(--header-h) + 6rem); padding-bottom: 6rem; display: grid; gap: 1.5rem; align-content: start; }
+  .nf__tr { margin-top: 4rem; padding-top: 3rem; border-top: 1px solid var(--line); display: grid; gap: 1.5rem; }
+</style>

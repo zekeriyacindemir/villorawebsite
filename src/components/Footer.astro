@@ -1,0 +1,53 @@
+---
+import { path, type Lang } from '../i18n/routes';
+import { ui } from '../i18n/ui';
+import { contact, mailtoLink, whatsappLink } from '../config/site';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = ui[lang];
+const year = new Date().getFullYear();
+---
+<footer class="site-footer">
+  <div class="wrap">
+    <p class="site-footer__mark" aria-hidden="true">VİLLORA</p>
+    <div class="site-footer__grid">
+      <p class="muted">{t.footer.tagline}</p>
+      <nav aria-label={t.nav.primary}>
+        <ul>
+          <li><a href={path(lang, 'properties')}>{t.nav.properties}</a></li>
+          <li><a href={path(lang, 'contact')}>{t.nav.contact}</a></li>
+        </ul>
+      </nav>
+      <ul>
+        <li><a href={whatsappLink(t.contact.whatsappMessage)} target="_blank" rel="noopener noreferrer">WhatsApp {contact.whatsappDisplay}</a></li>
+        <li><a href={mailtoLink(t.contact.emailSubject)}>{contact.email}</a></li>
+        {contact.isPlaceholder && <li class="muted small">{t.placeholderContact}</li>}
+      </ul>
+    </div>
+    <p class="site-footer__legal muted">© {year} VİLLORA. {t.footer.rights} {t.footer.demo}</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer { border-top: 1px solid var(--line); padding-block: 4rem 2rem; }
+  .site-footer__mark {
+    font-family: var(--serif);
+    font-size: clamp(4rem, 17vw, 18rem);
+    line-height: 0.8;
+    letter-spacing: 0.08em;
+    margin: 0 0 3rem;
+    max-width: none;
+    color: var(--basalt-2);
+    -webkit-text-stroke: 1px var(--line);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .site-footer__grid { display: grid; gap: 2rem; grid-template-columns: 1fr; }
+  @media (min-width: 760px) { .site-footer__grid { grid-template-columns: 2fr 1fr 1.5fr; } }
+  .site-footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+  .site-footer a { text-decoration: none; }
+  .site-footer a:hover { color: var(--pool); }
+  .small { font-size: var(--t-xs); }
+  .site-footer__legal { font-size: var(--t-xs); margin-top: 4rem; max-width: none; }
+</style>

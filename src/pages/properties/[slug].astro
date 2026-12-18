@@ -1,0 +1,10 @@
+---
+import PropertyView from '../../views/Property.astro';
+import { properties, type Property } from '../../data/properties';
+
+export function getStaticPaths() {
+  return properties.map((property) => ({ params: { slug: property.slug }, props: { property } }));
+}
+const { property } = Astro.props as { property: Property };
+---
+<PropertyView lang="en" property={property} />

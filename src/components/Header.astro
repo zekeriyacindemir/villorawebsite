@@ -1,0 +1,167 @@
+---
+import { path, type Lang } from '../i18n/routes';
+import { ui } from '../i18n/ui';
+
+interface Props { lang: Lang; alternates: Record<Lang, string>; current?: 'properties' | 'contact' }
+const { lang, alternates, current } = Astro.props;
+const t = ui[lang];
+const other: Lang = lang === 'en' ? 'tr' : 'en';
+const links = [
+  { key: 'properties', href: path(lang, 'properties'), label: t.nav.properties },
+  { key: 'contact', href: path(lang, 'contact'), label: t.nav.contact },
+] as const;
+---
+<header class="site-header" data-header>
+  <div class="site-header__bar">
+    <a class="wordmark" href={path(lang, 'home')} aria-label={`VİLLORA — ${t.breadcrumbHome}`}>VİLLORA</a>
+
+    <nav class="site-nav" aria-label={t.nav.primary}>
+      <ul>
+        {links.map((l) => (
+          <li><a href={l.href} aria-current={current === l.key ? 'page' : undefined}>{l.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="site-header__end">
+      <a class="lang" href={alternates[other]} hreflang={other} lang={other}>
+        <span aria-hidden="true">{t.langSwitch.otherShort}</span>
+        <span class="visually-hidden">{t.langSwitch.other}</span>
+      </a>
+      <a class="btn btn--small" href={`${path(lang, 'contact')}#viewing`}>{t.nav.viewing}</a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" data-menu-toggle>
+        <span data-open-label>{t.nav.menu}</span><span data-close-label hidden>{t.nav.close}</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="mobile-menu" id="mobile-menu" hidden data-menu>
+    <ul>
+      {links.map((l) => (
+        <li><a href={l.href} aria-current={current === l.key ? 'page' : undefined}>{l.label}</a></li>
+      ))}
+      <li><a href={`${path(lang, 'contact')}#viewing`}>{t.nav.viewing}</a></li>
+    </ul>
+    <a class="mobile-menu__lang" href={alternates[other]} hreflang={other} lang={other}>{t.langSwitch.other}</a>
+  </div>
+</header>
+
+<script>
+  const header = document.querySelector<HTMLElement>('[data-header]')!;
+  const toggle = header.querySelector<HTMLButtonElement>('[data-menu-toggle]')!;
+  const menu = header.querySelector<HTMLElement>('[data-menu]')!;
+  const openL = toggle.querySelector<HTMLElement>('[data-open-label]')!;
+  const closeL = toggle.querySelector<HTMLElement>('[data-close-label]')!;
+
+  function setOpen(open: boolean) {
+    toggle.setAttribute('aria-expanded', String(open));
+    menu.hidden = !open;
+    openL.hidden = open;
+    closeL.hidden = !open;
+    header.classList.toggle('is-open', open);
+    document.documentElement.classList.toggle('menu-open', open);
+    if (open) menu.querySelector('a')?.focus();
+  }
+  toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !menu.hidden) { setOpen(false); toggle.focus(); }
+  });
+  matchMedia('(min-width: 900px)').addEventListener('change', (m) => m.matches && setOpen(false));
+
+  // Kaydırınca zemin rengi
+  // Sayfa bir filmle açılıyorsa, film bitene kadar başlık şeffaf kalır.
+  const firstFilm = document.querySelector<HTMLElement>('main > [data-film]:first-child');
+  const threshold = () => (firstFilm ? firstFilm.offsetTop + firstFilm.offsetHeight - header.offsetHeight : 40);
+  const onScroll = () => header.classList.toggle('is-scrolled', scrollY > threshold());
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+</script>
+
+<style>
+  .site-header {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 50;
+    color: var(--limestone);
+  }
+  .site-header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(rgb(19 27 26 / 0.7), rgb(19 27 26 / 0));
+    pointer-events: none;
+    transition: background-color 0.3s var(--ease);
+  }
+  .site-header.is-scrolled::before,
+  .site-header.is-open::before { background: var(--basalt); }
+  .site-header.is-scrolled { border-bottom: 1px solid var(--line); }
+
+  .site-header__bar {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    height: var(--header-h);
+    padding-inline: var(--gutter);
+  }
+  .wordmark {
+    font-family: var(--serif);
+    font-size: 1.35rem;
+    letter-spacing: 0.32em;
+    text-decoration: none;
+    justify-self: start;
+    padding-block: 0.5rem;
+  }
+  .site-nav ul { display: flex; gap: 2.5rem; list-style: none; margin: 0; padding: 0; }
+  .site-nav a, .lang {
+    font-size: var(--t-s);
+    text-decoration: none;
+    padding-block: 0.75rem;
+    color: var(--limestone);
+  }
+  .site-nav a[aria-current='page'] { text-decoration: underline; text-decoration-color: var(--pool); }
+  .site-nav a:hover, .lang:hover { color: var(--pool); }
+  .site-header__end { display: flex; gap: 1.5rem; align-items: center; justify-self: end; }
+  .btn--small { min-height: 2.5rem; padding: 0.5rem 1.1rem; font-size: var(--t-xs); }
+
+  .menu-toggle {
+    display: none;
+    background: none;
+    border: 1px solid var(--line);
+    color: inherit;
+    font: 500 var(--t-s) var(--sans);
+    border-radius: 999px;
+    min-height: 2.75rem;
+    padding: 0 1.1rem;
+    cursor: pointer;
+  }
+
+  .mobile-menu {
+    position: relative;
+    height: calc(100dvh - var(--header-h));
+    background: var(--basalt);
+    padding: 2rem var(--gutter);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .mobile-menu[hidden] { display: none; }
+  .mobile-menu ul { list-style: none; margin: 0; padding: 0; }
+  .mobile-menu li { border-bottom: 1px solid var(--line); }
+  .mobile-menu a {
+    display: block;
+    font-family: var(--serif);
+    font-size: 2.6rem;
+    text-transform: uppercase;
+    text-decoration: none;
+    padding-block: 0.9rem;
+    line-height: 1;
+  }
+  .mobile-menu__lang { font-family: var(--sans) !important; font-size: var(--t-m) !important; text-transform: none !important; }
+
+  @media (max-width: 899px) {
+    .site-header__bar { grid-template-columns: 1fr auto; }
+    .site-nav, .site-header__end .btn, .site-header__end .lang { display: none; }
+    .menu-toggle { display: inline-block; }
+  }
+</style>

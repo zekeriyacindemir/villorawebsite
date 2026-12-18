@@ -1,0 +1,209 @@
+---
+import type { Film } from '../data/properties';
+import type { Lang } from '../i18n/routes';
+import { ui } from '../i18n/ui';
+
+interface Props {
+  film: Film;
+  lang: Lang;
+  /** İlk ekrandaki film: kareler hemen yüklenir, poster öncelikli. */
+  priority?: boolean;
+  /** Kaydırma uzunluğu (ekran yüksekliği cinsinden). */
+  length?: number;
+  /** Altyazıları dışarıdan ver (ana sayfa için); yoksa film.captions kullanılır. */
+  captions?: { from: number; to: number; text: string }[];
+}
+const { film, lang, priority = false, length = 3.2, captions } = Astro.props;
+const caps = captions ?? film.captions.map((c) => ({ from: c.from, to: c.to, text: c.text[lang] }));
+const t = ui[lang];
+const W = 1600;
+const H = Math.round(W / film.ratio);
+---
+<section
+  class="film"
+  data-film
+  data-id={film.id}
+  data-frames-d={film.frames.d}
+  data-frames-m={film.frames.m}
+  data-seconds={film.seconds}
+  data-priority={priority ? '' : undefined}
+  style={`--len:${length}`}
+>
+  <div class="film__stage">
+    <img
+      class="film__poster"
+      src={`/media/${film.id}/poster.webp`}
+      alt={film.alt[lang]}
+      width={W}
+      height={H}
+      loading={priority ? 'eager' : 'lazy'}
+      fetchpriority={priority ? 'high' : 'auto'}
+      decoding="async"
+    />
+    <canvas class="film__canvas" aria-hidden="true"></canvas>
+    <div class="film__shade" aria-hidden="true"></div>
+    <div class="film__veil" aria-hidden="true"></div>
+
+    {Astro.slots.has('default') && <div class="film__intro"><slot /></div>}
+
+    <ul class="film__captions">
+      {caps.map((c) => (
+        <li class="film__caption" data-from={c.from} data-to={c.to}>{c.text}</li>
+      ))}
+    </ul>
+
+    {priority && <p class="film__hint" aria-hidden="true">{t.film.scroll}</p>}
+  </div>
+</section>
+
+<script>
+  import { initFilms } from '../scripts/scroll-film';
+  initFilms();
+</script>
+
+<style>
+  /* Varsayılan (JS yok / hareket azaltma): tek ekranlık sabit poster, altyazılar alt alta. */
+  .film { position: relative; background: var(--basalt); }
+  .film__stage {
+    position: relative;
+    height: 100svh;
+    min-height: 32rem;
+    overflow: hidden;
+  }
+  .film__poster, .film__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .film__canvas { opacity: 0; transition: opacity 0.4s var(--ease); }
+
+  /*
+   * Yumuşak giriş/çıkış (JS --in ve --out verir, 0–1; JS yoksa 1 ve 0 → etkisiz).
+   * Girerken: üst kenar koyu zeminden çözülür, görüntü hafifçe büyükten yerine oturur.
+   * Çıkarken: görüntü kararıp zemine karışır, alt kenar yumuşar.
+   */
+  .film {
+    --in-v: var(--in, 1);
+    --out-v: var(--out, 0);
+  }
+  .film__poster, .film__canvas {
+    transform: scale(calc(1 + (1 - var(--in-v)) * 0.08 + var(--out-v) * 0.04));
+    transform-origin: 50% 40%;
+    /*
+     * Kenar yumuşatma görüntünün kendisinde (maske): ayrı katman olsaydı tarayıcı yarım piksel
+     * kaydırıp kenarda ince bir çizgi bırakıyordu. Şeffaf kısım .film'in koyu zeminini gösterir.
+     */
+    --edge-top: clamp(0, calc(1 - (1 - var(--in-v)) * 2.2), 1);
+    --edge-bottom: clamp(0, calc(1 - var(--out-v) * 2.4), 1);
+    mask-image: linear-gradient(
+      180deg,
+      rgb(0 0 0 / var(--edge-top)) 0%,
+      rgb(0 0 0 / var(--edge-top)) 4%,
+      #000 55%,
+      rgb(0 0 0 / var(--edge-bottom)) 96%,
+      rgb(0 0 0 / var(--edge-bottom)) 100%
+    );
+  }
+  .film__veil {
+    position: absolute;
+    inset: 0;
+    background: var(--basalt);
+    opacity: calc(max(1 - var(--in-v), var(--out-v)) * 0.92);
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .film__poster, .film__canvas { transform: none; }
+  }
+  .film.is-ready .film__canvas { opacity: 1; }
+
+  .film__shade {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(180deg, rgb(19 27 26 / 0.55) 0%, rgb(19 27 26 / 0) 28%),
+      linear-gradient(0deg, rgb(19 27 26 / 0.9) 0%, rgb(19 27 26 / 0.35) 45%, rgb(19 27 26 / 0) 70%),
+      linear-gradient(90deg, rgb(19 27 26 / 0.55) 0%, rgb(19 27 26 / 0) 60%);
+  }
+
+  .film__intro {
+    position: absolute;
+    z-index: 2;
+    inset: auto var(--gutter) clamp(6rem, 14vh, 9rem);
+    opacity: calc(1 - var(--p, 0) * 7);
+    transform: translateY(calc(var(--p, 0) * -12vh));
+    will-change: opacity, transform;
+  }
+  /* Görüntü üstünde okunabilirlik: daha düşük optik boyut = daha kalın ince çizgiler */
+  .film__intro :global(h1) {
+    font-size: clamp(3rem, 0.8rem + 7.6vw, 9rem);
+    font-variation-settings: 'opsz' 28;
+    font-weight: 450;
+    text-shadow: 0 2px 30px rgb(19 27 26 / 0.35);
+    max-width: 14ch;
+  }
+  .film__caption { font-variation-settings: 'opsz' 28; text-shadow: 0 1px 24px rgb(19 27 26 / 0.5); }
+
+  .film__captions {
+    position: absolute;
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: clamp(5rem, 12vh, 8rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.5rem;
+    z-index: 2;
+    /* Yazılar filmin girişi/çıkışıyla birlikte belirir ve söner */
+    opacity: clamp(0, calc((var(--in-v) - 0.55) * 2.2 - var(--out-v) * 2.4), 1);
+  }
+  .film__caption {
+    font-family: var(--serif);
+    font-size: var(--t-xl);
+    line-height: 1.1;
+    max-width: 22ch;
+  }
+
+  .film__hint {
+    position: absolute;
+    right: var(--gutter);
+    bottom: 2rem;
+    margin: 0;
+    font-size: var(--t-xs);
+    color: var(--lichen);
+    z-index: 2;
+    opacity: calc(1 - var(--p, 0) * 12);
+  }
+
+  /* Canlı mod: JS var ve hareket azaltma yok → uzun bölüm, yapışkan sahne, altyazılar sırayla. */
+  :global(html.js) .film.is-live { height: calc(var(--len) * 100svh); }
+  :global(html.js) .film.is-live .film__stage { position: sticky; top: 0; }
+  :global(html.js) .film.is-live .film__captions { display: block; }
+  :global(html.js) .film.is-live .film__caption {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    opacity: 0;
+    transform: translateY(1.25rem);
+    transition: opacity 0.25s var(--ease), transform 0.4s var(--ease);
+  }
+  :global(html.js) .film.is-live .film__caption.is-active {
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.7s var(--ease) 0.25s, transform 0.9s var(--ease) 0.25s;
+  }
+
+  /* Statik mod: başlıklı filmde altyazılar başlıkla çakışmasın; başlıksızda küçük ve alt alta */
+  .film:not(.is-live):has(.film__intro) .film__captions { display: none; }
+  .film:not(.is-live) .film__caption { font-size: var(--t-l); }
+
+  /* Statik modda kaydırma ipucu anlamsız */
+  .film:not(.is-live) .film__hint { display: none; }
+
+  @media (max-width: 767px) {
+    .film__caption { font-size: 1.75rem; }
+    :global(html.js) .film.is-live { height: calc(var(--len) * 80svh); }
+  }
+</style>

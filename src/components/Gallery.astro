@@ -1,0 +1,194 @@
+---
+import { Picture, getImage } from 'astro:assets';
+import { still } from '../data/properties';
+import type { Lang } from '../i18n/routes';
+import { ui } from '../i18n/ui';
+
+interface Props { items: { file: string; alt: Record<Lang, string> }[]; lang: Lang; title?: string }
+const { items, lang } = Astro.props;
+const t = ui[lang];
+
+// Kaynak genişliğinde (1080p kaynak varsa 1904px, değilse 1280px) — sahte büyütme yok.
+const images = await Promise.all(
+  items.map(async (it) => {
+    const src = still(it.file);
+    const widths = [640, 960, 1280, 1904].filter((w) => w <= src.width);
+    const full = await getImage({ src, format: 'avif', width: src.width, quality: 70 });
+    const fullWebp = await getImage({ src, format: 'webp', width: src.width, quality: 78 });
+    return { src, widths, alt: it.alt[lang], full: full.src, fullWebp: fullWebp.src };
+  }),
+);
+---
+<section class="section gallery" aria-labelledby="gallery-title">
+  <div class="wrap">
+    <span class="label">{t.property.galleryLabel}</span>
+    <h2 class="display" id="gallery-title">{t.property.galleryTitle}</h2>
+    <ul class="gallery__grid" data-gallery>
+      {images.map((img, i) => (
+        <li class:list={['gallery__item', `gallery__item--${i % 3}`]}>
+          <button type="button" class="gallery__open" data-index={i} data-full={img.full} data-full-webp={img.fullWebp} data-alt={img.alt}>
+            <Picture
+              src={img.src}
+              formats={['avif', 'webp']}
+              fallbackFormat="webp"
+              widths={img.widths}
+              sizes="(min-width: 900px) 50vw, 100vw"
+              alt={img.alt}
+              quality={72}
+              loading="lazy"
+            />
+            <span class="visually-hidden">{t.property.galleryOpen}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  </div>
+
+  <dialog class="lightbox" data-lightbox aria-label={t.property.galleryTitle}>
+    <figure>
+      <img data-lb-img alt="" />
+      <figcaption><span data-lb-caption></span> <span class="muted" data-lb-count></span></figcaption>
+    </figure>
+    <button type="button" class="lightbox__btn lightbox__close" data-lb-close>{t.gallery.close}</button>
+    <button type="button" class="lightbox__btn lightbox__prev" data-lb-prev aria-label={t.gallery.prev}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+    </button>
+    <button type="button" class="lightbox__btn lightbox__next" data-lb-next aria-label={t.gallery.next}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+    </button>
+  </dialog>
+</section>
+
+<script define:vars={{ ofLabel: t.gallery.of }}>
+  const grid = document.querySelector('[data-gallery]');
+  const dlg = document.querySelector('[data-lightbox]');
+  if (grid && dlg) {
+    const btns = [...grid.querySelectorAll('[data-index]')];
+    const img = dlg.querySelector('[data-lb-img]');
+    const cap = dlg.querySelector('[data-lb-caption]');
+    const count = dlg.querySelector('[data-lb-count]');
+    let idx = 0;
+    let opener = null;
+    // Tarayıcı küçük resimde AVIF seçtiyse büyük resimde de AVIF kullan, yoksa WebP.
+    const fullFor = (b) => {
+      const thumb = b.querySelector('img');
+      return thumb && /\.avif(\?|$)/.test(thumb.currentSrc) ? b.dataset.full : b.dataset.fullWebp;
+    };
+    const show = (i) => {
+      idx = (i + btns.length) % btns.length;
+      const b = btns[idx];
+      const shown = idx;
+      // 1) Zaten yüklü küçük resmi hemen göster: pencere hiçbir zaman boş açılmaz.
+      const thumb = b.querySelector('img');
+      // Küçük resim henüz yüklenmediyse önceki resmi yanlış altyazıyla göstermemek için boşalt.
+      if (thumb && thumb.complete && thumb.currentSrc) img.src = thumb.currentSrc;
+      else img.removeAttribute('src');
+      // 2) Büyük resmi arkada yükle; hazır olunca (ve kullanıcı hâlâ aynı resimdeyse) yerine koy.
+      //    Yüklenemezse küçük resim ekranda kalır.
+      const full = new Image();
+      full.onload = () => { if (idx === shown) img.src = full.src; };
+      full.src = fullFor(b);
+      img.alt = b.dataset.alt;
+      cap.textContent = b.dataset.alt;
+      count.textContent = `${idx + 1} ${ofLabel} ${btns.length}`;
+    };
+    btns.forEach((b, i) => b.addEventListener('click', () => { opener = b; show(i); dlg.showModal(); }));
+    dlg.querySelector('[data-lb-close]').addEventListener('click', () => dlg.close());
+    dlg.querySelector('[data-lb-prev]').addEventListener('click', () => show(idx - 1));
+    dlg.querySelector('[data-lb-next]').addEventListener('click', () => show(idx + 1));
+    dlg.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') show(idx - 1);
+      if (e.key === 'ArrowRight') show(idx + 1);
+    });
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('close', () => opener?.focus());
+    // Dokunmatik kaydırma ile geçiş
+    let x0 = null;
+    dlg.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+    dlg.addEventListener('touchend', (e) => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0;
+      if (Math.abs(dx) > 50) show(idx + (dx < 0 ? 1 : -1));
+      x0 = null;
+    });
+  }
+</script>
+
+<style>
+  .gallery__grid {
+    list-style: none;
+    margin: 3.5rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: var(--gutter);
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 900px) {
+    .gallery__grid { grid-template-columns: repeat(12, 1fr); align-items: end; }
+    .gallery__item--0 { grid-column: 1 / span 7; }
+    .gallery__item--1 { grid-column: 9 / span 4; }
+    .gallery__item--2 { grid-column: 3 / span 8; }
+  }
+  .gallery__open {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: zoom-in;
+    overflow: hidden;
+  }
+  .gallery__open :global(img) {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    transition: transform 0.8s var(--ease);
+  }
+  .gallery__item--1 .gallery__open :global(img) { aspect-ratio: 4 / 5; }
+  .gallery__open:hover :global(img) { transform: scale(1.03); }
+
+  .lightbox {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: rgb(19 27 26 / 0.97);
+    color: var(--limestone);
+  }
+  .lightbox::backdrop { background: rgb(0 0 0 / 0.6); }
+  .lightbox figure {
+    height: 100%;
+    margin: 0;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    padding: 4.5rem var(--gutter) 1.5rem;
+    gap: 1rem;
+  }
+  .lightbox img { min-height: 0; width: 100%; height: 100%; object-fit: contain; }
+  .lightbox figcaption { font-size: var(--t-s); max-width: 70ch; }
+  .lightbox__btn {
+    position: absolute;
+    background: rgb(19 27 26 / 0.6);
+    color: var(--limestone);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    min-width: 3rem;
+    min-height: 3rem;
+    cursor: pointer;
+    font: 500 var(--t-s) var(--sans);
+    display: grid;
+    place-items: center;
+  }
+  .lightbox__btn:hover { border-color: var(--limestone); }
+  .lightbox__btn svg { width: 1.4rem; height: 1.4rem; }
+  .lightbox__close { top: 1rem; right: var(--gutter); padding-inline: 1.2rem; }
+  .lightbox__prev { left: var(--gutter); top: 50%; transform: translateY(-50%); }
+  .lightbox__next { right: var(--gutter); top: 50%; transform: translateY(-50%); }
+  @media (max-width: 767px) {
+    .lightbox__prev, .lightbox__next { top: auto; bottom: 1rem; transform: none; }
+    .lightbox figure { padding-bottom: 5rem; }
+  }
+</style>

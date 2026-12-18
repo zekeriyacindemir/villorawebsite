@@ -1,0 +1,154 @@
+---
+import { getImage } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import ScrollFilm from '../components/ScrollFilm.astro';
+import Points from '../components/Points.astro';
+import SpecSheet from '../components/SpecSheet.astro';
+import Gallery from '../components/Gallery.astro';
+import LocationMap from '../components/LocationMap.astro';
+import Faq from '../components/Faq.astro';
+import ViewingCta from '../components/ViewingCta.astro';
+import { still, type Property } from '../data/properties';
+import { alternates, path, type Lang } from '../i18n/routes';
+import { generalFaq, ui } from '../i18n/ui';
+import { agency, breadcrumbs, faqPage, listing } from '../data/schema';
+
+interface Props { lang: Lang; property: Property }
+const { lang, property: p } = Astro.props;
+const t = ui[lang];
+const site = Astro.site!;
+const pagePath = path(lang, 'property', p.slug);
+const faq = [...p.faq[lang], ...generalFaq[lang].slice(1, 3)];
+const ldImages = await Promise.all(
+  p.gallery.slice(0, 3).map(async (g) => new URL((await getImage({ src: still(g.file), format: 'webp', width: 1280 })).src, site).href),
+);
+const pts = (list: { title: Record<Lang, string>; body: Record<Lang, string> }[]) =>
+  list.map((x) => ({ title: x.title[lang], body: x.body[lang] }));
+---
+<Base
+  lang={lang}
+  title={`${p.name} — ${p.tagline[lang]} | VİLLORA`}
+  description={p.description[lang]}
+  alternates={alternates('property', p.slug)}
+  current="properties"
+  image={p.og}
+  imageAlt={p.gallery[0].alt[lang]}
+  preloadImage={`/media/${p.exterior.film.id}/poster.webp`}
+  jsonLd={[
+    agency(site, lang),
+    breadcrumbs(site, [
+      { name: t.breadcrumbHome, path: path(lang, 'home') },
+      { name: t.properties.heading, path: path(lang, 'properties') },
+      { name: p.name, path: pagePath },
+    ]),
+    ...listing(site, p, lang, ldImages),
+    faqPage(site, pagePath, faq, lang),
+  ]}
+>
+  <ScrollFilm film={p.exterior.film} lang={lang} priority length={3.4}>
+    <p class="film-setting">{p.setting[lang]}</p>
+    <h1 class="display display--hero">{p.name}</h1>
+    <p class="lead hero-lead">{p.tagline[lang]}</p>
+  </ScrollFilm>
+
+  <section class="section" aria-labelledby="intro-title">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a class="text-link" href={path(lang, 'properties')}>{t.property.back}</a>
+      </nav>
+      <div class="split">
+        <div class="split__head">
+          <span class="label">{t.property.introLabel}</span>
+          <h2 class="display" id="intro-title">{p.intro.title[lang]}</h2>
+        </div>
+        <div class="split__body">
+          {p.intro.body.map((b) => <p>{b[lang]}</p>)}
+          {p.demo && <p class="demo-note">{t.demoNote}</p>}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section exterior" aria-labelledby="exterior-title">
+    <div class="wrap">
+      <div class="split">
+        <div class="split__head">
+          <span class="label">{t.property.exteriorLabel}</span>
+          <h2 class="display" id="exterior-title">{p.exterior.title[lang]}</h2>
+        </div>
+        <div class="split__body">{p.exterior.body.map((b) => <p>{b[lang]}</p>)}</div>
+      </div>
+      <Points items={pts(p.exterior.points)} />
+    </div>
+  </section>
+
+  {p.interior && (
+    <>
+      <ScrollFilm film={p.interior.film} lang={lang} length={3} />
+      <section class="section" aria-labelledby="interior-title">
+        <div class="wrap">
+          <div class="split">
+            <div class="split__head">
+              <span class="label">{t.property.interiorLabel}</span>
+              <h2 class="display" id="interior-title">{p.interior.title[lang]}</h2>
+            </div>
+            <div class="split__body">{p.interior.body.map((b) => <p>{b[lang]}</p>)}</div>
+          </div>
+          <Points items={pts(p.interior.points)} />
+        </div>
+      </section>
+    </>
+  )}
+
+  <SpecSheet specs={p.specs} lang={lang} demo={p.demo} id="specifications" />
+
+  <Gallery items={p.gallery} lang={lang} />
+
+  <section class="section location" aria-labelledby="location-title">
+    <div class="wrap split">
+      <div class="split__head">
+        <span class="label">{t.property.locationLabel}</span>
+        <h2 class="display" id="location-title">{p.location.title[lang]}</h2>
+        <div class="location__text">
+          {p.location.body.map((b) => <p>{b[lang]}</p>)}
+        </div>
+        <ul class="nearby">
+          {p.location.nearby.map((n) => (
+            <li><h3>{n.title[lang]}</h3><p class="muted">{n.body[lang]}</p></li>
+          ))}
+        </ul>
+      </div>
+      <div class="split__body">
+        <LocationMap kind={p.exterior.film.id.startsWith('mountain') ? 'mountain' : 'coast'} label={`${p.name} — ${p.setting[lang]}`} />
+      </div>
+    </div>
+  </section>
+
+  <Faq label={t.property.faqLabel} title={t.property.faqTitle} items={faq} />
+
+  <ViewingCta
+    lang={lang}
+    label={t.property.viewingLabel}
+    title={t.property.viewingTitle}
+    body={t.property.viewingBody}
+    propertyName={p.name}
+    brochure={p.brochure}
+  />
+</Base>
+
+<style>
+  .film-setting { font-family: var(--serif); font-style: italic; font-size: var(--t-l); margin-bottom: 1rem; }
+  .hero-lead { margin-top: 1.5rem; }
+  .crumbs { margin-bottom: 4rem; font-size: var(--t-s); }
+  .exterior { padding-top: 0; }
+  .location { border-top: 1px solid var(--line); }
+  .location__text { margin-top: 2.5rem; }
+  .nearby { list-style: none; padding: 0; margin: 2.5rem 0 0; display: grid; gap: 1.5rem; }
+  .nearby li { border-top: 1px solid var(--line); padding-top: 1rem; }
+  .nearby h3 { margin-bottom: 0.4rem; }
+  .nearby p { font-size: var(--t-s); }
+  @media (min-width: 900px) {
+    .location .split__head { grid-column: 1 / span 5; }
+    .location .split__body { grid-column: 7 / span 6; align-self: start; position: sticky; top: calc(var(--header-h) + 2rem); }
+  }
+</style>

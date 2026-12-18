@@ -1,0 +1,42 @@
+---
+import Base from '../layouts/Base.astro';
+import ViewingCta from '../components/ViewingCta.astro';
+import Faq from '../components/Faq.astro';
+import { alternates, path, type Lang } from '../i18n/routes';
+import { generalFaq, ui } from '../i18n/ui';
+import { agency, breadcrumbs } from '../data/schema';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = ui[lang];
+const site = Astro.site!;
+---
+<Base
+  lang={lang}
+  title={t.contact.title}
+  description={t.contact.description}
+  alternates={alternates('contact')}
+  current="contact"
+  jsonLd={[
+    agency(site, lang),
+    breadcrumbs(site, [
+      { name: t.breadcrumbHome, path: path(lang, 'home') },
+      { name: t.contact.heading, path: path(lang, 'contact') },
+    ]),
+    { '@type': 'ContactPage', url: new URL(path(lang, 'contact'), site).href, inLanguage: lang, about: { '@id': new URL('/#agency', site).href } },
+  ]}
+>
+  <section class="page-head wrap">
+    <span class="label">{t.contact.label}</span>
+    <h1 class="display display--hero">{t.contact.heading}</h1>
+    <p class="lead">{t.contact.lead}</p>
+  </section>
+
+  <ViewingCta lang={lang} label={t.property.viewingLabel} title={t.property.viewingTitle} body={t.property.viewingBody} />
+
+  <Faq label={t.home.faqLabel} title={t.home.faqTitle} items={generalFaq[lang]} />
+</Base>
+
+<style>
+  .page-head { padding-top: calc(var(--header-h) + clamp(3rem, 10vh, 8rem)); padding-bottom: 3rem; display: grid; gap: 1.5rem; justify-items: start; }
+</style>

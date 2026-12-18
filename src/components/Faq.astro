@@ -1,0 +1,52 @@
+---
+import type { FaqItem } from '../i18n/ui';
+
+interface Props { label: string; title: string; items: FaqItem[]; id?: string }
+const { label, title, items, id = 'faq' } = Astro.props;
+---
+<section class="section faq" id={id} aria-labelledby={`${id}-title`}>
+  <div class="wrap split">
+    <div class="split__head">
+      <span class="label">{label}</span>
+      <h2 class="display" id={`${id}-title`}>{title}</h2>
+    </div>
+    <div class="faq__list">
+      {items.map((f) => (
+        <details class="faq__item">
+          <summary><h3>{f.q}</h3><span class="faq__icon" aria-hidden="true"></span></summary>
+          <p>{f.a}</p>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .faq__list { border-top: 1px solid var(--line); }
+  @media (min-width: 900px) { .faq__list { grid-column: 7 / span 6; } }
+  .faq__item { border-bottom: 1px solid var(--line); }
+  summary {
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.5rem;
+    padding-block: 1.4rem;
+    cursor: pointer;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary h3 { font-size: var(--t-l); }
+  summary:hover h3 { color: var(--pool); }
+  .faq__icon { position: relative; width: 1rem; height: 1rem; flex: none; }
+  .faq__icon::before, .faq__icon::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; top: 50%;
+    height: 1px;
+    background: currentColor;
+    transition: transform 0.3s var(--ease);
+  }
+  .faq__icon::after { transform: rotate(90deg); }
+  details[open] .faq__icon::after { transform: rotate(0deg); }
+  .faq__item p { padding-bottom: 1.6rem; color: var(--lichen); }
+</style>

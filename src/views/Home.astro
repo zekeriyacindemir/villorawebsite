@@ -1,0 +1,89 @@
+---
+import Base from '../layouts/Base.astro';
+import ScrollFilm from '../components/ScrollFilm.astro';
+import PropertyCard from '../components/PropertyCard.astro';
+import Points from '../components/Points.astro';
+import Faq from '../components/Faq.astro';
+import ViewingCta from '../components/ViewingCta.astro';
+import { properties } from '../data/properties';
+import { alternates, path, type Lang } from '../i18n/routes';
+import { generalFaq, ui } from '../i18n/ui';
+import { agency, faqPage, website } from '../data/schema';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = ui[lang];
+const h = t.home;
+const hero = properties[0].exterior.film;
+const caps = [
+  { from: 0.06, to: 0.34, text: h.captions[0] },
+  { from: 0.4, to: 0.66, text: h.captions[1] },
+  { from: 0.72, to: 0.98, text: h.captions[2] },
+];
+const site = Astro.site!;
+---
+<Base
+  lang={lang}
+  title={h.title}
+  description={h.description}
+  alternates={alternates('home')}
+  imageAlt={hero.alt[lang]}
+  preloadImage={`/media/${hero.id}/poster.webp`}
+  jsonLd={[agency(site, lang), website(site), faqPage(site, path(lang, 'home'), generalFaq[lang], lang)]}
+>
+  <ScrollFilm film={hero} lang={lang} priority length={3.4} captions={caps}>
+    <h1 class="display display--hero">{h.heroTitle}</h1>
+    <p class="lead hero-lead">{h.heroLead}</p>
+  </ScrollFilm>
+
+  <section class="section" aria-labelledby="about-title">
+    <div class="wrap split">
+      <div class="split__head">
+        <span class="label">{h.aboutLabel}</span>
+        <h2 class="display" id="about-title">{h.aboutTitle}</h2>
+      </div>
+      <div class="split__body about-body">
+        {h.aboutBody.map((p) => <p>{p}</p>)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section featured" aria-labelledby="featured-title">
+    <div class="wrap">
+      <div class="featured__head">
+        <div>
+          <span class="label">{h.featuredLabel}</span>
+          <h2 class="display" id="featured-title">{h.featuredTitle}</h2>
+        </div>
+        <a class="text-link" href={path(lang, 'properties')}>{h.allProperties}</a>
+      </div>
+      <div class="featured__grid">
+        {properties.map((p) => <PropertyCard property={p} lang={lang} />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="approach-title">
+    <div class="wrap">
+      <span class="label" id="approach-title">{h.approachLabel}</span>
+      <Points items={h.approach} />
+    </div>
+  </section>
+
+  <Faq label={h.faqLabel} title={h.faqTitle} items={generalFaq[lang]} />
+
+  <ViewingCta lang={lang} label={t.property.viewingLabel} title={h.ctaTitle} body={h.ctaBody} />
+</Base>
+
+<style>
+  .hero-lead { margin-top: 1.5rem; }
+  .about-body { font-size: var(--t-m); padding-top: 0.5rem; }
+  .featured { border-top: 1px solid var(--line); }
+  .featured__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1.5rem; margin-bottom: 3.5rem; }
+  .featured__grid { display: grid; gap: 4rem var(--gutter); }
+  @media (min-width: 900px) {
+    .featured__grid { grid-template-columns: repeat(12, 1fr); }
+    .featured__grid > :global(:nth-child(odd)) { grid-column: 1 / span 6; }
+    .featured__grid > :global(:nth-child(even)) { grid-column: 8 / span 5; margin-top: 8rem; }
+  }
+</style>

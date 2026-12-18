@@ -1,0 +1,209 @@
+@import '@fontsource-variable/bodoni-moda/opsz.css';
+@import '@fontsource-variable/bodoni-moda/opsz-italic.css';
+@import '@fontsource-variable/hanken-grotesk/wght.css';
+
+:root {
+  --basalt: #131b1a;
+  --basalt-2: #1b2523;
+  --limestone: #ece6da;
+  --lichen: #a3aba5;
+  --pool: #8ec3bd;
+  --chalk: #e4ded1;
+  --chalk-ink: #4e5754;
+  --chalk-accent: #285f5a;
+  --line: rgb(236 230 218 / 0.16);
+  --line-dark: rgb(19 27 26 / 0.18);
+
+  --serif: 'Bodoni Moda Variable', 'Bodoni 72', Didot, serif;
+  --sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
+
+  /* Ölçek ≈ 1.333 */
+  --t-xs: 0.875rem;
+  --t-s: 1rem;
+  --t-m: 1.125rem;
+  --t-l: 1.5rem;
+  --t-xl: clamp(1.75rem, 1.2rem + 1.8vw, 2.667rem);
+  --t-2xl: clamp(2.25rem, 1.2rem + 3.6vw, 3.556rem);
+  --t-3xl: clamp(2.75rem, 1rem + 6vw, 4.74rem);
+  --t-hero: clamp(3.4rem, 1rem + 10.5vw, 11rem);
+
+  --gutter: clamp(1.25rem, 0.6rem + 3vw, 4rem);
+  --section: clamp(5rem, 3rem + 9vw, 11rem);
+  --header-h: 4.5rem;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html {
+  background: var(--basalt);
+  color: var(--limestone);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: var(--t-m);
+  line-height: 1.6;
+  font-weight: 380;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+img, canvas, video, svg { display: block; max-width: 100%; }
+img { height: auto; }
+
+h1, h2, h3 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-optical-sizing: auto;
+  line-height: 0.98;
+  letter-spacing: -0.01em;
+  margin: 0;
+  text-wrap: balance;
+}
+
+/* Elyse'nin dev büyük harf başlıklarının karşılığı */
+.display {
+  font-size: var(--t-3xl);
+  text-transform: uppercase;
+  font-weight: 400;
+}
+.display--hero { font-size: var(--t-hero); line-height: 0.9; }
+.display--xl { font-size: var(--t-2xl); }
+
+h3 { font-size: var(--t-l); line-height: 1.15; letter-spacing: 0; }
+
+p { margin: 0 0 1em; max-width: 62ch; }
+p:last-child { margin-bottom: 0; }
+
+a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+
+:focus-visible {
+  outline: 2px solid var(--pool);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+::selection { background: var(--pool); color: var(--basalt); }
+
+/* Parantezli bölüm etiketi: küçük harf italik serif */
+.label {
+  display: block;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: var(--t-m);
+  color: var(--lichen);
+  margin-bottom: 1.25rem;
+  letter-spacing: 0.01em;
+}
+
+.lead { font-size: var(--t-l); line-height: 1.45; font-weight: 340; max-width: 34ch; }
+.muted { color: var(--lichen); }
+
+.wrap { padding-inline: var(--gutter); max-width: 1680px; margin-inline: auto; }
+.section { padding-block: var(--section); }
+
+/* Bölüm içeriği kaydırırken yumuşakça belirir (reveal.ts). Hareket azaltmada sadece solma. */
+html.js main .section > .wrap {
+  opacity: 0;
+  transform: translateY(2.5rem);
+  transition: opacity 1.1s var(--ease), transform 1.3s var(--ease);
+}
+html.js main .section > .wrap.is-in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  html.js main .section > .wrap { transform: none; transition: opacity 0.6s linear !important; }
+}
+
+/* 12 sütun: başlık solda, metin sağda (Elyse'nin asimetrik bölünmesi) */
+.split {
+  display: grid;
+  gap: 2.5rem var(--gutter);
+}
+@media (min-width: 900px) {
+  .split { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .split > .split__head { grid-column: 1 / span 6; }
+  .split > .split__body { grid-column: 8 / span 5; }
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  min-height: 3rem;
+  padding: 0.75rem 1.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--limestone);
+  background: var(--limestone);
+  color: var(--basalt);
+  font: 500 var(--t-s) / 1.2 var(--sans);
+  text-decoration: none;
+  transition: background-color 0.25s var(--ease), color 0.25s var(--ease), border-color 0.25s var(--ease);
+}
+.btn:hover { background: var(--pool); border-color: var(--pool); }
+.btn--ghost { background: transparent; color: var(--limestone); border-color: var(--line); }
+.btn--ghost:hover { background: transparent; border-color: var(--limestone); }
+.btn svg { width: 1.1em; height: 1.1em; flex: none; }
+
+.text-link {
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  transition: text-decoration-color 0.2s;
+}
+.text-link:hover { text-decoration-color: currentColor; }
+
+.demo-note {
+  display: inline-block;
+  font-size: var(--t-xs);
+  color: var(--lichen);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.3rem 0.85rem;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem; top: -4rem;
+  z-index: 100;
+  background: var(--limestone);
+  color: var(--basalt);
+  padding: 0.75rem 1rem;
+  border-radius: 4px;
+  font-weight: 500;
+}
+.skip-link:focus { top: 1rem; }
+
+/* Açık bölüm (özellik tablosu) */
+.on-chalk {
+  background: var(--chalk);
+  color: var(--basalt);
+  --line: var(--line-dark);
+  --lichen: var(--chalk-ink);
+  --pool: var(--chalk-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Mobil menü açıkken arka sayfa kaymasın */
+html.menu-open { overflow: hidden; }

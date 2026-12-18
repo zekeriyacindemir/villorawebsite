@@ -1,0 +1,57 @@
+---
+import Base from '../layouts/Base.astro';
+import PropertyCard from '../components/PropertyCard.astro';
+import { properties } from '../data/properties';
+import { alternates, path, type Lang } from '../i18n/routes';
+import { ui } from '../i18n/ui';
+import { agency, breadcrumbs } from '../data/schema';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = ui[lang];
+const site = Astro.site!;
+const itemList = {
+  '@type': 'ItemList',
+  itemListElement: properties.map((p, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    url: new URL(path(lang, 'property', p.slug), site).href,
+    name: p.name,
+  })),
+};
+---
+<Base
+  lang={lang}
+  title={t.properties.title}
+  description={t.properties.description}
+  alternates={alternates('properties')}
+  current="properties"
+  jsonLd={[
+    agency(site, lang),
+    breadcrumbs(site, [
+      { name: t.breadcrumbHome, path: path(lang, 'home') },
+      { name: t.properties.heading, path: path(lang, 'properties') },
+    ]),
+    itemList,
+  ]}
+>
+  <section class="page-head wrap">
+    <span class="label">{t.properties.label}</span>
+    <h1 class="display display--hero">{t.properties.heading}</h1>
+    <p class="lead">{t.properties.lead}</p>
+    <p class="demo-note">{t.demoNote}</p>
+  </section>
+
+  <section class="section list" aria-label={t.properties.heading}>
+    <div class="wrap list__grid">
+      {properties.map((p) => <PropertyCard property={p} lang={lang} headingLevel="h2" />)}
+    </div>
+  </section>
+</Base>
+
+<style>
+  .page-head { padding-top: calc(var(--header-h) + clamp(3rem, 10vh, 8rem)); display: grid; gap: 1.5rem; justify-items: start; }
+  .list { padding-top: clamp(3rem, 6vw, 5rem); }
+  .list__grid { display: grid; gap: 5rem var(--gutter); }
+  @media (min-width: 900px) { .list__grid { grid-template-columns: 1fr 1fr; } }
+</style>

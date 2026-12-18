@@ -1,0 +1,24 @@
+node_modules/
+dist/
+.astro/
+.playwright-mcp/
+test-results/
+playwright-report/
+.env
+.env.*
+
+# Gizli anahtar / sertifika / kimlik dosyaları yanlışlıkla kaydedilmesin
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+.npmrc
+
+# Ham video kaynakları (32 MB) — siteye giden sürümleri public/media altında üretiliyor
+videos/
+
+# Kişisel çalışma notları (repoya girmez, bilgisayarda kalır)
+CLAUDE.md
+docs/superpowers/
+docs/design-direction.md

@@ -1,0 +1,65 @@
+---
+import { Picture } from 'astro:assets';
+import { still, type Property } from '../data/properties';
+import { path, type Lang } from '../i18n/routes';
+import { ui } from '../i18n/ui';
+
+interface Props { property: Property; lang: Lang; headingLevel?: 'h2' | 'h3' }
+const { property: p, lang, headingLevel = 'h3' } = Astro.props;
+const t = ui[lang];
+const H = headingLevel;
+const cover = still(p.gallery[0].file);
+const href = path(lang, 'property', p.slug);
+const fact = (k: string) => {
+  const s = p.specs.find((x) => x.key === k);
+  return s ? `${s.label[lang]} ${s.value[lang].split(',')[0]}` : '';
+};
+---
+<article class="card">
+  <a class="card__link" href={href}>
+    <div class="card__media">
+      <Picture
+        src={cover}
+        formats={['avif', 'webp']}
+              fallbackFormat="webp"
+        widths={[640, 960, 1280, 1904].filter((w) => w <= cover.width)}
+        sizes="(min-width: 900px) 50vw, 100vw"
+        alt={p.gallery[0].alt[lang]}
+        quality={72}
+        loading="lazy"
+      />
+    </div>
+    <div class="card__body">
+      <p class="card__setting muted">{p.setting[lang]}</p>
+      <H class="card__title">{p.name}</H>
+      <p class="card__tagline">{p.tagline[lang]}</p>
+      <p class="card__facts muted">{fact('area')} <span aria-hidden="true">/</span> {fact('bed')}{p.demo && <span class="card__demo"> (demo)</span>}</p>
+      <span class="card__cta">{t.properties.view}</span>
+    </div>
+  </a>
+</article>
+
+<style>
+  .card__link { display: grid; gap: 1.5rem; text-decoration: none; }
+  .card__media { overflow: hidden; }
+  .card__media :global(img) {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    transition: transform 1s var(--ease);
+  }
+  .card__link:hover .card__media :global(img) { transform: scale(1.03); }
+  .card__setting { font-size: var(--t-s); margin-bottom: 0.5rem; }
+  .card__title { font-size: var(--t-2xl); text-transform: uppercase; }
+  .card__tagline { margin-top: 0.75rem; font-size: var(--t-m); }
+  .card__facts { font-size: var(--t-s); font-variant-numeric: tabular-nums; }
+  .card__cta {
+    display: inline-block;
+    margin-top: 0.5rem;
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-underline-offset: 0.25em;
+  }
+  .card__link:hover .card__cta { text-decoration-color: var(--pool); color: var(--pool); }
+</style>
